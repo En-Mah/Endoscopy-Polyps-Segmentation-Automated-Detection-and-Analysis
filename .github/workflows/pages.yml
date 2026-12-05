@@ -1,36 +1,41 @@
-name: Deploy project website
-
+name: Deploy research website
 on:
   push:
     branches: [main]
   workflow_dispatch:
-
 permissions:
   contents: read
   pages: write
   id-token: write
-
+concurrency:
+  group: depth-research-pages
+  cancel-in-progress: false
 jobs:
   deploy:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-
     steps:
-      - name: Checkout
+      - name: Checkout without submodules
         uses: actions/checkout@v4
         with:
           submodules: false
-
+      - name: Prepare research assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p docs/research/Phase-2
+          cp -R Plots docs/research/
+          cp -- *-Mind\ Map.png docs/research/
+          cp Phase-2/cv-project.ipynb docs/research/Phase-2/
+          test -f docs/index.html
       - name: Configure Pages
         uses: actions/configure-pages@v5
-
       - name: Upload website
         uses: actions/upload-pages-artifact@v3
         with:
           path: docs
-
       - name: Deploy website
         id: deployment
         uses: actions/deploy-pages@v4

@@ -1,0 +1,16 @@
+statistic,value,scope
+depth_min,1,nonzero values up to 200 maps
+depth_max,255,nonzero values up to 200 maps
+depth_mean,160.5413,nonzero values up to 200 maps
+depth_std,72.1454,nonzero values up to 200 maps
+B_mean,0.40112686,up to 200 RGB images in BGR order
+G_mean,0.43245274,up to 200 RGB images in BGR order
+R_mean,0.44964454,up to 200 RGB images in BGR order
+B_mean_std,0.2446919,up to 200 RGB images in BGR order
+G_mean_std,0.23198783,up to 200 RGB images in BGR order
+R_mean_std,0.23853187,up to 200 RGB images in BGR order
+resolution_484x356_count,24,up to 500 inspected images
+resolution_772x572_count,10,up to 500 inspected images
+resolution_772x581_count,6,up to 500 inspected images
+resolution_484x366_count,6,up to 500 inspected images
+resolution_484x371_count,5,up to 500 inspected images

@@ -1,5 +1,4 @@
-dataset,image_mask_pairs
-Kvasir-SEG,1000
-CVC-ClinicDB,612
-MPSD,22330
-Total,23942
+split,pairs,percentage
+train,2520,70
+validation,540,15
+test,540,15

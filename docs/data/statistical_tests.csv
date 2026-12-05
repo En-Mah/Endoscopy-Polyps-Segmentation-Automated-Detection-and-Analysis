@@ -1,5 +1,0 @@
-test,statistic,p_value,notes
-Shapiro-Wilk,,5.662e-100,Original print label incorrectly calls this a KS test
-Spearman,0.169,1.071e-153,Resolution versus coverage
-T-test,,0.028,Portrait versus landscape coverage
-Pearson,0.081,2.042e-36,Coverage versus contrast

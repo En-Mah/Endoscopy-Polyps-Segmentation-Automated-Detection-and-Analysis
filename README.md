@@ -1,195 +1,208 @@
-# Endoscopy Polyp Segmentation
+# Web-Supervised Monocular Relative Depth Estimation
 
-**Medical computer vision · Deep learning · Semantic segmentation**
+**Mahla Entezari** · Computer vision · Dense prediction · Ordinal scene geometry
 
-[![Project website](https://img.shields.io/badge/Project%20Website-Explore%20the%20Research-176B58?style=for-the-badge)](https://en-mah.github.io/Endoscopy-Polyps-Segmentation-Automated-Detection-and-Analysis/)
+[![Research website](https://img.shields.io/badge/Research%20website-Explore%20project-245f9f?style=for-the-badge)](https://en-mah.github.io/Web-Supervised-Monocular-Depth-Estimation/)
 
-[Project website](https://en-mah.github.io/Endoscopy-Polyps-Segmentation-Automated-Detection-and-Analysis/) · [Results](https://en-mah.github.io/Endoscopy-Polyps-Segmentation-Automated-Detection-and-Analysis/results.html) · [Main notebook](Kvasir-SEG.ipynb) · [Full experiment log](Kvasir-SEG.md)
+**[Explore the research website →](https://en-mah.github.io/Web-Supervised-Monocular-Depth-Estimation/)**
 
-**Author:** [Mahla Entezari](https://github.com/En-Mah)
+[Dataset](https://en-mah.github.io/Web-Supervised-Monocular-Depth-Estimation/dataset.html) · [Exploratory analysis](https://en-mah.github.io/Web-Supervised-Monocular-Depth-Estimation/analysis.html) · [Methodology](https://en-mah.github.io/Web-Supervised-Monocular-Depth-Estimation/methodology.html) · [Results](https://en-mah.github.io/Web-Supervised-Monocular-Depth-Estimation/results.html) · [Figure library](https://en-mah.github.io/Web-Supervised-Monocular-Depth-Estimation/figures.html) · [Notebook](https://en-mah.github.io/Web-Supervised-Monocular-Depth-Estimation/notebook.html) · [Research archive](https://en-mah.github.io/Web-Supervised-Monocular-Depth-Estimation/references.html)
 
-## Overview
+A PyTorch implementation of dense monocular **relative** depth estimation using ReDWeb V1, a weakly supervised ResNeXt-101 32×8d encoder, residual multi-scale feature fusion and pairwise ordinal ranking loss. The goal is to learn scene ordering from a single RGB image, not to recover physical distances in meters.
 
-This project investigates pixel-level polyp segmentation in colonoscopy images using deep learning. It combines exploratory data analysis, statistical hypothesis testing, image preprocessing, model training and qualitative evaluation. The experiments use a ResUNet-style architecture with an ImageNet-pretrained ResNet34 encoder and compare a Dice-loss baseline with an enhanced training configuration.
+![RGB inputs and corresponding relative-depth labels](Plots/visualize_samples.png)
 
-The goal is to study automated delineation of polyp regions and the effect of training choices on segmentation performance. This is a research prototype, not a clinically validated diagnostic system.
+*ReDWeb RGB inputs and corresponding dataset depth maps. These are ground-truth examples, not model predictions.*
 
-| Pooled image–mask records | Datasets | Final baseline Dice | Best logged enhanced Dice |
-| :---: | :---: | :---: | :---: |
-| 23,942 | 3 | 94.11% | 96.25% |
+## At a glance
 
-![Qualitative segmentation example: input image, ground-truth mask and predicted mask](Kvasir-SEG_files/Kvasir-SEG_51_0.png)
+| Property | Recorded experiment |
+|---|---:|
+| RGB/depth pairs | 3,600 |
+| Train / validation / test | 2,520 / 540 / 540 |
+| Input resolution | 384 × 384 |
+| Trainable parameters | 104,182,785 |
+| Training epochs | 7 |
+| Best recorded validation ranking loss | 1431.0780 (epoch 4) |
 
-## Project website
+The repository records training/validation ranking loss and dataset diagnostics. It does **not** contain a saved final prediction visualization or formal held-out test-set score. No metric-depth or benchmark performance is claimed.
 
-The interactive [research website](https://en-mah.github.io/Endoscopy-Polyps-Segmentation-Automated-Detection-and-Analysis/) provides a structured presentation of the experiments, with figures, downloadable metrics and notebook documentation.
+## Research workflow
 
-| Section | Contents |
-| --- | --- |
-| [Overview](https://en-mah.github.io/Endoscopy-Polyps-Segmentation-Automated-Detection-and-Analysis/) | Research objective and key findings |
-| [Datasets](https://en-mah.github.io/Endoscopy-Polyps-Segmentation-Automated-Detection-and-Analysis/datasets.html) | Data sources and dataset statistics |
-| [Exploratory analysis](https://en-mah.github.io/Endoscopy-Polyps-Segmentation-Automated-Detection-and-Analysis/exploratory-analysis.html) | Distributions, visualizations and hypothesis tests |
-| [Methodology](https://en-mah.github.io/Endoscopy-Polyps-Segmentation-Automated-Detection-and-Analysis/methodology.html) | Preprocessing, architecture and training |
-| [Results](https://en-mah.github.io/Endoscopy-Polyps-Segmentation-Automated-Detection-and-Analysis/results.html) | Interactive learning curves and qualitative predictions |
-| [Figure library](https://en-mah.github.io/Endoscopy-Polyps-Segmentation-Automated-Detection-and-Analysis/figures.html) | Searchable collection of 33 saved PNG figures |
-| [Notebooks](https://en-mah.github.io/Endoscopy-Polyps-Segmentation-Automated-Detection-and-Analysis/notebooks.html) | Six notebooks and the Markdown experiment log |
-| [Supplementary files](https://en-mah.github.io/Endoscopy-Polyps-Segmentation-Automated-Detection-and-Analysis/supplementary.html) | Architecture files, report source and supporting material |
+1. Pair RGB images and relative-depth maps by filename stem.
+2. Split the dataset with `random_state=42` (70/15/15).
+3. Apply paired augmentation and resize to 384 × 384.
+4. Analyze image resolutions, depth encoding, color statistics and spatial structure.
+5. Train a ResNeXt-based dense depth model with ordinal ranking supervision and hard-pair mining.
+6. Save a final checkpoint and define a qualitative test-inference routine.
 
-## Datasets
+## Dataset and preprocessing
 
-The experiments pool three publicly available segmentation datasets:
+[ReDWeb V1](https://sites.google.com/site/redwebcvpr18/) contains 3,600 RGB / relative-depth pairs derived from web stereo imagery. The dataset itself is not included in this repository.
 
-| Dataset | Image–mask pairs |
-| --- | ---: |
-| Kvasir-SEG | 1,000 |
-| CVC-ClinicDB | 612 |
-| Merged Polyp Segmentation Dataset (MPSD) | 22,330 |
-| **Total records** | **23,942** |
+| Split | Pairs | Share |
+|---|---:|---:|
+| Training | 2,520 | 70% |
+| Validation | 540 | 15% |
+| Test | 540 | 15% |
 
-The exploratory analysis identified 460 empty masks (1.92%) and 23,482 non-empty masks (98.08%). The notebook uses an 80/20 random image-level training/validation split. The pooled record count does not establish the number of unique images or patients, because MPSD combines datasets and cross-source duplication has not been ruled out.
+Training applies optional brightness variation (50%, HSV value multiplier 0.9–1.1), paired horizontal flipping (50%), paired random resized crop (scale 0.8–1.0), square resize and division by 255. Validation and test apply deterministic resize and scaling. The limitations of the current color conversion, normalization and aspect-ratio handling are discussed below.
 
-Raw datasets are not included in this repository. The original notebook uses Kaggle input directories for the three datasets; their paths are documented in the [experiment log](Kvasir-SEG.md).
+## Exploratory analysis
 
-## Exploratory data analysis
+| Diagnostic | Source figure |
+|---|---|
+| Paired RGB and depth samples | [visualize_samples.png](Plots/visualize_samples.png) |
+| Native RGB/depth resolution | [RGB_Distribution.png](Plots/RGB_Distribution.png) |
+| Global relative-depth distribution | [Depth_Value_Distribution.png](Plots/Depth_Value_Distribution.png) |
+| Scene-specific depth histograms | [Per-image_depth_histograms.png](Plots/Per-image_depth_histograms.png) |
+| RGB/depth registration | [overlay_depth_grid.png](Plots/overlay_depth_grid.png) |
+| Vertical depth profile | [Vertical_depth_profile_example.png](Plots/Vertical_depth_profile_example.png) |
+| RGB edges and depth gradients | [Depth_edge_vs_RGB_edge_example.png](Plots/Depth_edge_vs_RGB_edge_example.png) |
 
-The analysis covers image dimensions, aspect ratios, resolution, mask coverage, RGB intensity, contrast, lesion-size distributions and example mask overlays.
+![RGB and relative-depth overlays](Plots/overlay_depth_grid.png)
 
-| Polyp coverage | RGB intensity |
-| :---: | :---: |
-| ![Coverage distribution](Kvasir-SEG_files/Kvasir-SEG_9_0.png) | ![RGB intensity distribution](Kvasir-SEG_files/Kvasir-SEG_12_0.png) |
+Native image sizes are heterogeneous. Among up to 500 inspected samples, the most common dimensions were 484 × 356 (24), 772 × 572 (10), 772 × 581 (6), 484 × 366 (6) and 484 × 371 (5).
 
-![Intensity fingerprints](Kvasir-SEG_files/Intensity-Fingerprints.png)
+For non-zero pixels from up to 200 depth maps, the recorded range was 1–255, with mean 160.5413 and standard deviation 72.1454. These are encoding values, not physical distances. The notebook also records B/G/R means of 0.40112686, 0.43245274, 0.44964454, and mean per-image standard deviations of 0.24469190, 0.23198783, 0.23853187, respectively.
 
-### Statistical tests
+![Depth distribution](Plots/Depth_Value_Distribution.png)
 
-| Analysis | Reported statistic | p-value |
-| --- | --- | ---: |
-| Shapiro–Wilk normality test on mask coverage | Not recorded in the printed output | 5.662e-100 |
-| Spearman correlation: resolution vs. coverage | 0.169 | 1.071e-153 |
-| t-test: portrait vs. landscape coverage | Not recorded in the printed output | 0.028 |
-| Pearson correlation: coverage vs. contrast | 0.081 | 2.042e-36 |
+The global histogram, per-image histograms, overlays, vertical profiles and edge comparison are complementary diagnostic checks. Texture edges detected by Canny do not necessarily correspond to geometric depth discontinuities detected by Sobel gradients.
 
-The correlations are weak despite their small p-values. The normality test is labelled as a KS test in the original print statement, but the code actually calls `scipy.stats.shapiro`. These analyses are exploratory and do not establish causal effects or independent clinical generalization.
+## Model architecture
 
-See the [complete exploratory analysis](https://en-mah.github.io/Endoscopy-Polyps-Segmentation-Automated-Detection-and-Analysis/exploratory-analysis.html) for additional plots and interpretations.
+```text
+RGB input (3 × 384 × 384)
+           ↓
+WSL ResNeXt-101 32×8d encoder
+  Layer 1 / 2 / 3 / 4: 256 / 512 / 1024 / 2048 channels
+           ↓
+3×3 skip projections → 256 channels at each scale
+           ↓
+Residual multi-scale feature fusion + bilinear upsampling
+           ↓
+Output head: 256 → 128 → 32 → 1
+           ↓
+Relative-depth map (1 × 384 × 384)
+```
 
-## Methodology
+The encoder is loaded through `torch.hub` from `facebookresearch/WSL-Images`. The classification head is omitted. Each decoder fusion block combines residual-refined skip features with decoder features and upsamples by a factor of two. The model summary reports 104,182,785 trainable parameters (approximately 397.43 MB of parameter memory).
 
-### Preprocessing and augmentation
+### Ordinal objective
 
-- Pad image–mask pairs to a square and resize to 256 × 256 pixels.
-- Normalize images using ImageNet statistics and convert masks to binary targets.
-- Define training augmentations including flips, rotations, brightness and contrast changes, HSV shifts, Gaussian blur and spatial transformations.
+For each image, the default ranking-loss function samples 1,000 random pixel pairs. Let `g_i`, `g_j` denote normalized target depths and `p_i`, `p_j` predictions. The tolerance is `sigma = 0.02`.
 
-The augmentation configuration is documented in the notebook; the shared dataset-transform issue described under limitations must be corrected before claiming that these transformations were applied as intended.
+- Label +1 if `g_i / g_j > 1 + sigma`; −1 if `g_j / g_i > 1 + sigma`; 0 otherwise.
+- Equal pairs: `(p_i - p_j)^2`.
+- Unequal pairs: `log(1 + exp((p_j - p_i) * label))`.
+- Discard the lowest-loss 25% of unequal pairs; retain the harder 75%.
 
-### Model architecture
+The implemented loss sums contributing pairs across the batch. Its magnitude is specific to the sampling and aggregation procedure, not a standardized depth metric.
 
-The model uses a pretrained ResNet34 encoder and a decoder that recovers spatial resolution with upsampling and skip connections, producing a pixel-level segmentation output.
+## Training and results
 
-![Saved architecture diagram](Kvasir-SEG_files/arch.png)
+| Setting | Value |
+|---|---|
+| Framework | PyTorch, CUDA |
+| Optimizer | Adam |
+| Learning rate | 1e-4 |
+| Train / validation batch size | 4 / 4 |
+| Test batch size | 8 |
+| Ranking pairs per image | 1,000 (default) |
+| Ordinal tolerance | 0.02 |
+| Hard-pair retention | 75% of unequal pairs |
 
-The diagram is a repository illustration; the model definitions in the [experiment log](Kvasir-SEG.md) are the implementation reference.
+| Epoch | Training loss | Validation loss |
+|---:|---:|---:|
+| 1 | 1682.0791 | 1515.0409 |
+| 2 | 1590.5203 | 1511.4130 |
+| 3 | 1547.6383 | 1507.8587 |
+| 4 | 1513.9415 | **1431.0780** |
+| 5 | 1467.9698 | 1442.8243 |
+| 6 | 1433.7750 | 1434.2833 |
+| 7 | **1412.5344** | 1434.8410 |
 
-### Training configurations
+Training loss decreases monotonically. Validation reaches its lowest recorded value at epoch 4, then fluctuates. The final checkpoint is saved at epoch 7 rather than at the best-validation epoch. Validation uses randomly sampled pairs, so the recorded minimum should not be overinterpreted.
 
-| Setting | Baseline run | Enhanced run |
-| --- | --- | --- |
-| Objective | Dice loss | Weighted BCE + 0.5 × Dice loss |
-| Optimizer | Adam | AdamW |
-| Initial learning rate | 1e-4 | 1e-4 |
-| Positive-class BCE weight | — | 2.0 |
-| Batch size | 8 | 8 |
-| Epochs | 20 | 20 |
+[Interactive learning curves](https://en-mah.github.io/Web-Supervised-Monocular-Depth-Estimation/results.html) · [Epoch metrics CSV](docs/data/epoch_metrics.csv) · [Dataset split CSV](docs/data/dataset_summary.csv) · [EDA statistics CSV](docs/data/eda_statistics.csv)
 
-## Results
+### Qualitative inference
 
-The following values are taken from the saved epoch logs in [Kvasir-SEG.md](Kvasir-SEG.md), rather than the rounded or inconsistent summaries in the earlier README and report.
+The final inference cell defines a comparison between RGB input, ground-truth relative depth and predicted relative depth. No corresponding figure is saved in that cell. The notebook also records a checkpoint reload error. A formal test-set evaluation (for example WHDR or ordinal accuracy) remains future work.
 
-| Run / checkpoint | Validation Dice | Logged IoU | Validation loss |
-| --- | ---: | ---: | ---: |
-| Baseline — epoch 20 | 0.9411 | 0.8637 | 0.0400 |
-| Enhanced — epoch 20 | 0.9592 | 0.9554 | 0.0833 |
-| Enhanced — best logged Dice, epoch 19 | **0.9625** | 0.9573 | 0.0649 |
+## Reproducibility
 
-At the final epoch, the enhanced run improved logged Dice by 1.81 percentage points relative to the baseline. The two loss values are not directly comparable because the objectives differ. The logged IoU values should not be treated as conventional per-image IoU without correcting and rerunning the metric implementation.
+Open the [original notebook](Phase-2/cv-project.ipynb) or use the [website notebook explorer](https://en-mah.github.io/Web-Supervised-Monocular-Depth-Estimation/notebook.html), which displays all 44 cells and saved outputs without executing them.
 
-### Learning curves
+```bash
+pip install torch torchvision numpy matplotlib opencv-python
+pip install scikit-learn tqdm torchsummary
+```
 
-| Baseline | Enhanced |
-| :---: | :---: |
-| ![Baseline training curves](Kvasir-SEG_files/Kvasir-SEG_47_0.png) | ![Enhanced training curves](Kvasir-SEG_files/Kvasir-SEG_50_0.png) |
+Prepare ReDWeb V1 separately:
 
-[Explore interactive results](https://en-mah.github.io/Endoscopy-Polyps-Segmentation-Automated-Detection-and-Analysis/results.html) · [Download all 40 epoch records](docs/data/epoch_metrics.csv)
+```text
+ReDWeb_V1/
+├── Imgs/
+└── RDs/
+```
 
-### Qualitative predictions
+Adjust `data_path = Path('/kaggle/input/dataset-redweb/ReDWeb_V1')` in the notebook to the actual dataset location. The original implementation expects CUDA and downloads WSL pretrained weights via `torch.hub` on first use. Run the dataset, split, augmentation, EDA, model, loss and training cells in order. The early archive-extraction cell reports an error when the dataset path is already a directory; the later cells access that directory directly.
 
-Each saved example shows the input image, reference mask and model prediction from the validation loader.
+### Checkpoint reload
 
-![Validation example 2](Kvasir-SEG_files/Kvasir-SEG_51_1.png)
-![Validation example 3](Kvasir-SEG_files/Kvasir-SEG_51_2.png)
+The recorded code serializes `criterion` (a Python function). PyTorch's weight-only checkpoint loader rejects that function, producing an `UnpicklingError`. A suggested improvement is to store a string or plain configuration instead of a function object:
 
-Additional examples and original figures are available in the [figure library](https://en-mah.github.io/Endoscopy-Polyps-Segmentation-Automated-Detection-and-Analysis/figures.html).
+```python
+torch.save({
+    'epoch': epoch,
+    'model_state_dict': model.state_dict(),
+    'optimizer_state_dict': optimizer.state_dict(),
+    'loss_name': 'ranking_loss',
+}, 'checkpoint.pth')
+```
+
+This is a proposed change, not a modification to the original experiment. A safer new checkpoint can then be loaded with `weights_only=True` and its model and optimizer states restored. Do not load untrusted serialized checkpoints with unsafe options.
 
 ## Limitations and future work
 
-- **Split independence:** the pooled random split is image-level; patient/video-level independence and cross-dataset duplicate checks are not documented.
-- **Transform isolation:** the training and validation subsets share a dataset object. Assigning the validation transform can overwrite the training transform; separate dataset instances are needed.
-- **Metric implementation:** the saved IoU code reduces dimensions `[1, 2]` on NCHW tensors, leaving the width dimension. Recompute using both spatial axes and report the aggregation convention. Specify Dice aggregation and empty-mask handling as well.
-- **Comparison:** use identical evaluation protocols and isolate the effect of each training change through ablation experiments.
-- **External validation:** assess performance on independent datasets and stratify results by source and lesion size before making clinical or generalization claims.
+- Convert every BGR input to RGB consistently, then apply encoder-compatible normalization; re-evaluate after changing preprocessing.
+- Preserve aspect ratio and choose depth interpolation deliberately.
+- Mask invalid/zero depths before ordinal ratio comparisons.
+- Vectorize pair sampling, normalize the loss by contributing pairs and use a numerically stable logistic loss.
+- Save the best validation checkpoint, record seeds and package/GPU versions, and make validation sampling reproducible.
+- Evaluate on the held-out test set using WHDR or ordinal accuracy, and preserve qualitative prediction outputs.
+- Consider learning-rate scheduling, mixed precision, portable device handling and experiment tracking.
+
+## Research archive
+
+- [Phase 1 project report](Phase-1/CV-Project-Phase1.pdf)
+- [Milestone 1](Phase-1/cv_project___milestone_1.pdf)
+- [LLM interaction record](Phase-1/LLM-Interaction.pdf)
+- [Make3D paper](Make3D%20Learning%203D%20Scene%20Structure%20from%20a%20Single%20Still%20Image.pdf) · [Mind map](Make3D%20Learning%203D%20Scene%20Structure%20from%20a%20Single%20Still%20Image-Mind%20Map.png)
+- [Web stereo supervision paper](Monocular%20Relative%20Depth%20Perception%20with%20Web%20Stereo%20Data%20Supervision.pdf) · [Mind map](Monocular%20Relative%20Depth%20Perception%20with%20Web%20Stereo%20Data%20Supervision-Mind%20Map.png)
 
 ## Repository structure
 
 ```text
 .
-├── Kvasir-SEG.ipynb          # Main experiment notebook
-├── Kvasir-SEG.md             # Code and saved experiment outputs
-├── Kvasir-SEG_files/         # Original plots and architecture figures
-├── more_notebooks/          # Additional experiment notebooks
-├── Model/                   # Architecture illustration sources
-├── report.tex               # Original report source
-├── docs/                    # GitHub Pages research website
-│   ├── index.html
-│   ├── datasets.html
-│   ├── exploratory-analysis.html
-│   ├── methodology.html
-│   ├── results.html
-│   ├── figures.html
-│   ├── notebooks.html
-│   ├── supplementary.html
-│   ├── assets/              # Shared styles and JavaScript
-│   └── data/                # CSV experiment summaries
-└── .github/workflows/       # Website deployment workflow
+├── Phase-1/                  # Phase 1 PDFs
+├── Phase-2/cv-project.ipynb  # Experiment source and saved outputs
+├── Plots/                    # Seven EDA figures
+├── MiDaS/                    # Existing Git submodule reference
+├── *.pdf                    # Literature PDFs
+├── *-Mind Map.png           # Literature mind maps
+├── docs/                    # Eight-page research website
+│   ├── assets/              # CSS and JavaScript
+│   └── data/                # Extracted numerical CSVs
+├── .github/workflows/pages.yml
+└── README.md
 ```
 
-## Reproducibility
+## References and usage
 
-The main implementation uses Python, PyTorch, torchvision, OpenCV, Albumentations, NumPy, pandas, SciPy and Matplotlib. The notebook was written for a Kaggle environment. To revisit the experiments:
+- Xian et al., *Monocular Relative Depth Perception with Web Stereo Data Supervision*, CVPR 2018. [Paper](https://openaccess.thecvf.com/content_cvpr_2018/html/Xian_Monocular_Relative_Depth_CVPR_2018_paper.html) · [ReDWeb](https://sites.google.com/site/redwebcvpr18/).
+- Mahajan et al., *Exploring the Limits of Weakly Supervised Pretraining*, ECCV 2018. [Paper](https://arxiv.org/abs/1805.00932) · [WSL-Images](https://github.com/facebookresearch/WSL-Images).
 
-1. Open [Kvasir-SEG.ipynb](Kvasir-SEG.ipynb) in a suitable Jupyter or Kaggle environment.
-2. Obtain the datasets separately and update the input paths to match your environment.
-3. Review the split, transforms and evaluation caveats above before rerunning training.
-4. Compare outputs with the [saved experiment log](Kvasir-SEG.md) and [epoch metrics](docs/data/epoch_metrics.csv).
-
-Exact package versions, trained checkpoints and raw datasets are not provided as a reproducible release in the repository. The saved logs are the historical experiment record, not a guarantee of identical rerun results.
-
-### Downloadable summaries
-
-- [Dataset summary (CSV)](docs/data/dataset_summary.csv)
-- [Epoch-level metrics (CSV)](docs/data/epoch_metrics.csv)
-- [Statistical tests (CSV)](docs/data/statistical_tests.csv)
-
-### Preview the website locally
-
-From the repository root:
-
-```bash
-python3 -m http.server 8000 --directory docs
-```
-
-Open `http://localhost:8000`. The website is static and is published through GitHub Pages; some original research assets are loaded from GitHub and require an internet connection.
-
-## Author
-
-**Mahla Entezari** · [GitHub profile](https://github.com/En-Mah) · [Research project website](https://en-mah.github.io/Endoscopy-Polyps-Segmentation-Automated-Detection-and-Analysis/)
+No explicit project software license is declared. ReDWeb and the pretrained WSL models have their own usage terms. Review upstream conditions before redistributing data or weights.
