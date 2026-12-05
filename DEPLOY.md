@@ -1,9 +1,15 @@
-# Deploy the research project website
+# Endoscopy Polyp Segmentation — multi-page website (v3)
 
-1. Sign in to GitHub as `En-Mah`.
-2. Open `En-Mah/Endoscopy-Polyps-Segmentation-Automated-Detection-and-Analysis` and back up the existing `index.html` (Git history also preserves the old version).
-3. Replace the root `index.html` with the supplied file. No build dependencies are required.
-4. Open Settings → Pages. Select Deploy from a branch, `main`, `/ (root)`, and Save. If the site already uses this source, no settings change is necessary.
-5. Check the URL shown on the Pages settings screen and confirm the figure gallery, six notebook previews, two Markdown exports and CSV downloads load.
+## Deploy
+1. Unzip the package.
+2. Copy the **contents of the included docs folder** into the existing repository's `docs/` folder on `main`, replacing the old `docs/index.html`. Keep the `assets/` and `data/` directories intact. Do not copy the outer folder into `docs/`.
+3. Commit all files together. The existing `.github/workflows/pages.yml` already publishes `docs/`; no change is needed.
+4. Check Actions → Deploy project website, then visit the published URL.
 
-The site reads original repository assets from GitHub's raw-content host, using HTTPS; an internet connection and browser access to that host are required. The raw datasets are not present in the repository, so the site provides summaries and references instead. The site does not execute notebook code; HTML output is shown as a safe table or text source, and unsupported interactive output is displayed as its original representation. No original files are changed by the website except the root index.html if you choose to replace it.
+## Preview locally
+From the extracted package: `python -m http.server 8000 --directory docs` then open `http://localhost:8000/`. Internet access is required for original notebook and figure files fetched from the public GitHub repository.
+
+## Architecture
+Eight independently navigable HTML pages, shared CSS, page-specific JavaScript, and three CSV downloads. No npm, bundler, framework, or backend. Original project images, notebooks, and supporting files are referenced at their public GitHub URLs rather than duplicated. Original notebook outputs are rendered on demand without executing code. The underlying source datasets are not included in the repository or this package. The published GitHub site will use its existing project subpath; all internal links are relative.
+
+The experiment numbers are retained from the previous website and original saved logs; no experiments were rerun.

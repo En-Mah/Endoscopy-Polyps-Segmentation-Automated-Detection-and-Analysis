@@ -1,0 +1,5 @@
+dataset,image_mask_pairs
+Kvasir-SEG,1000
+CVC-ClinicDB,612
+MPSD,22330
+Total,23942
