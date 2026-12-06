@@ -8,7 +8,7 @@ permissions:
   pages: write
   id-token: write
 concurrency:
-  group: depth-research-pages
+  group: endoscopy-research-pages
   cancel-in-progress: false
 jobs:
   deploy:
@@ -21,21 +21,17 @@ jobs:
         uses: actions/checkout@v4
         with:
           submodules: false
-      - name: Prepare research assets
-        shell: bash
+      - name: Validate Endoscopy site source
         run: |
-          set -euo pipefail
-          mkdir -p docs/research/Phase-2
-          cp -R Plots docs/research/
-          cp -- *-Mind\ Map.png docs/research/
-          cp Phase-2/cv-project.ipynb docs/research/Phase-2/
-          test -f docs/index.html
+          test -f website/index.html
+          grep -Fq 'Overview | Endoscopy Polyp Segmentation' website/index.html
+          test -f website/data/epoch_metrics.csv
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload website
         uses: actions/upload-pages-artifact@v3
         with:
-          path: docs
+          path: website
       - name: Deploy website
         id: deployment
         uses: actions/deploy-pages@v4

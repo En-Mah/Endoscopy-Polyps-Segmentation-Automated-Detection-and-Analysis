@@ -1,0 +1,2 @@
+function renderGallery(){const q=$('search').value.toLowerCase(),cat=$('category').value,rows=figs.filter(f=>(cat==='all'||f[2]===cat)&&f.join(' ').toLowerCase().includes(q));$('all-gallery').replaceChildren(...rows.map(figure));$('gallery-count').textContent=rows.length+' / '+figs.length+' figures';}
+$('search').addEventListener('input',renderGallery);$('category').addEventListener('change',renderGallery);renderGallery();

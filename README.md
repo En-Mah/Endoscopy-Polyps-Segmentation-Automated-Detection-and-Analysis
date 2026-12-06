@@ -120,7 +120,7 @@ At the final epoch, the enhanced run improved logged Dice by 1.81 percentage poi
 | :---: | :---: |
 | ![Baseline training curves](Kvasir-SEG_files/Kvasir-SEG_47_0.png) | ![Enhanced training curves](Kvasir-SEG_files/Kvasir-SEG_50_0.png) |
 
-[Explore interactive results](https://en-mah.github.io/Endoscopy-Polyps-Segmentation-Automated-Detection-and-Analysis/results.html) · [Download all 40 epoch records](docs/data/epoch_metrics.csv)
+[Explore interactive results](https://en-mah.github.io/Endoscopy-Polyps-Segmentation-Automated-Detection-and-Analysis/results.html) · [Download all 40 epoch records](website/data/epoch_metrics.csv)
 
 ### Qualitative predictions
 
@@ -149,7 +149,7 @@ Additional examples and original figures are available in the [figure library](h
 ├── more_notebooks/          # Additional experiment notebooks
 ├── Model/                   # Architecture illustration sources
 ├── report.tex               # Original report source
-├── docs/                    # GitHub Pages research website
+├── website/                 # GitHub Pages research website
 │   ├── index.html
 │   ├── datasets.html
 │   ├── exploratory-analysis.html
@@ -165,27 +165,37 @@ Additional examples and original figures are available in the [figure library](h
 
 ## Reproducibility
 
-The main implementation uses Python, PyTorch, torchvision, OpenCV, Albumentations, NumPy, pandas, SciPy and Matplotlib. The notebook was written for a Kaggle environment. To revisit the experiments:
+The [original notebook](Kvasir-SEG.ipynb) and [saved experiment log](Kvasir-SEG.md) preserve the historical run. Use [Kvasir-SEG-rerun.ipynb](Kvasir-SEG-rerun.ipynb) for a new development experiment.
 
-1. Open [Kvasir-SEG.ipynb](Kvasir-SEG.ipynb) in a suitable Jupyter or Kaggle environment.
-2. Obtain the datasets separately and update the input paths to match your environment.
-3. Review the split, transforms and evaluation caveats above before rerunning training.
-4. Compare outputs with the [saved experiment log](Kvasir-SEG.md) and [epoch metrics](docs/data/epoch_metrics.csv).
+1. Install compatible builds of PyTorch and torchvision for your device, then install the notebook dependencies:
 
-Exact package versions, trained checkpoints and raw datasets are not provided as a reproducible release in the repository. The saved logs are the historical experiment record, not a guarantee of identical rerun results.
+   ```bash
+   python -m pip install jupyter opencv-python-headless albumentations pillow numpy pandas scipy matplotlib seaborn tqdm
+   ```
+
+2. Obtain the three datasets through their respective providers. Set `POLYP_DATA_ROOT` to the input directory containing the following paths. The Kaggle default is `/kaggle/input`.
+
+   | Source | Image directory | Mask directory |
+   |---|---|---|
+   | Kvasir-SEG | `kvasirseg/Kvasir-SEG/Kvasir-SEG/images` | `kvasirseg/Kvasir-SEG/Kvasir-SEG/masks` |
+   | CVC-ClinicDB | `cvcclinicdb/PNG/Original` | `cvcclinicdb/PNG/Ground Truth` |
+   | Merged polyp collection | `merged-polyp-segmentation-datasets/images_valid/images_valid` | `merged-polyp-segmentation-datasets/images_valid/masks_valid` |
+
+3. Run the clean notebook. Both transforms resize to 256 × 256, and the development split keeps exact decoded RGB duplicates on the same side. The rerun computes foreground IoU over the two spatial axes and averages across images. The ImageNet encoder initialization may require an initial download.
+4. Save environment versions and rerun outputs separately. Verify patient or video groups and near-duplicates before drawing independent validation conclusions. The notebook produces no new benchmark result until it is executed on the data.
 
 ### Downloadable summaries
 
-- [Dataset summary (CSV)](docs/data/dataset_summary.csv)
-- [Epoch-level metrics (CSV)](docs/data/epoch_metrics.csv)
-- [Statistical tests (CSV)](docs/data/statistical_tests.csv)
+- [Dataset summary (CSV)](website/data/dataset_summary.csv)
+- [Epoch-level metrics (CSV)](website/data/epoch_metrics.csv)
+- [Statistical tests (CSV)](website/data/statistical_tests.csv)
 
 ### Preview the website locally
 
 From the repository root:
 
 ```bash
-python3 -m http.server 8000 --directory docs
+python3 -m http.server 8000 --directory website
 ```
 
 Open `http://localhost:8000`. The website is static and is published through GitHub Pages; some original research assets are loaded from GitHub and require an internet connection.
